@@ -14,7 +14,7 @@ export const gym = {
   hero: { file: 'hero.webp', alt: 'Contemporary timber house with glowing windows at dusk beneath a large tree' },
   contacts: { whatsapp: '', phone: '', instagram: '', directions: 'https://www.google.com/maps/search/?api=1&query=Mar+Mikhael%2C+Beirut' },
   inquiry: 'Hello NORTHLINE, I’d like to discuss a new architecture or interior design project.',
-  membership: null, // Not used by a design studio.
+  membership: { monthlyPrice: null, currency: 'USD' }, // Master field; a null price keeps it hidden (not shown by this design).
   sectionTitles: { facilities: 'Services', gallery: 'Selected projects' },
   // `approach` is an optional NORTHLINE addition; the other flags come from the master.
   sections: { facilities: true, schedule: false, offers: false, gallery: true, approach: true },

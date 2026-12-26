@@ -33,7 +33,7 @@ sections: { facilities: true, schedule: false, offers: false, gallery: true, app
 ```
 
 - A blank `logo` shows the name as a spaced wordmark.
-- `membership` stays `null`; it is a gym field from the master.
+- `membership` keeps the master's shape, `{ monthlyPrice: null, currency: 'USD' }`. A `null` price means no membership price is shown (this design does not display one).
 - Setting a section flag to `false` hides that section and its menu link.
 - `schedule: true` turns on the master's day-by-day hours section.
 - `offers: true` shows any active entries in `offers.js`.
