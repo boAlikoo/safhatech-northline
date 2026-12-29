@@ -96,3 +96,7 @@ Unsplash's website blocked automated page requests during this build, so **photo
 | `approach.webp` | https://images.unsplash.com/photo-1600573472592-401b489a3cdc |
 
 The design brief is in `../Design-References/DESIGN_BRIEF.md` and is not part of the app.
+
+## Design and motion
+
+An architect's drawing. A faint construction grid sits behind the hero copy. The heading rises line by line, and the hero photo opens like a shutter. Section labels draw out like dimension lines with end ticks. Service and project photos unveil upwards inside their frames. On desktop a round "View" chip follows the pointer over each project. The approach steps connect with a drawn line. The header steps out of the way while scrolling down and returns on scroll up or keyboard focus. Everything is static when the visitor prefers reduced motion.

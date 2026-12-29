@@ -24,6 +24,32 @@ function money(value, currency = 'USD') {
 
 const pad = (number) => String(number).padStart(2, '0');
 
+// Motion is opt-in: hidden starting states in index.css only apply under html.motion,
+// which is skipped when the visitor prefers reduced motion.
+const motionAllowed = typeof window !== 'undefined' && 'IntersectionObserver' in window
+  && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (motionAllowed) document.documentElement.classList.add('motion');
+
+// Adds .is-in to [data-reveal] elements the first time they scroll into view.
+// refreshKey changes when the rendered list changes (project filter).
+function useReveal(refreshKey) {
+  useEffect(() => {
+    if (!motionAllowed) return undefined;
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
+    }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [refreshKey]);
+}
+
+// Moves the round "View" chip with the pointer inside a project photo (desktop only, see CSS).
+function followPointer(event) {
+  const box = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--x', event.clientX - box.left + 'px');
+  event.currentTarget.style.setProperty('--y', event.clientY - box.top + 'px');
+}
+
 // Offers are off for NORTHLINE but kept so the master's offers data still renders if enabled.
 function OfferCard({ offer, onClaim }) {
   return (
@@ -51,7 +77,7 @@ function OfferCard({ offer, onClaim }) {
 }
 
 function SectionLabel({ number, children }) {
-  return <p className="section-label"><span>{pad(number)}</span>{children}</p>;
+  return <p className="section-label" data-reveal><span>{pad(number)}</span>{children}</p>;
 }
 
 export default function App() {
@@ -124,7 +150,8 @@ export default function App() {
     { label: 'Call ' + gym.contacts.phone, url: gym.contacts.phone && 'tel:' + gym.contacts.phone, icon: Phone },
     { label: 'Instagram', url: gym.contacts.instagram, icon: Instagram },
   ].filter(({ url }) => url);
-  const [firstLine, ...restLines] = gym.slogan.split('\n');
+  const sloganLines = gym.slogan.split('\n');
+  useReveal(projectType + visibleProjects.length);
   let sectionNumber = 0;
 
   return (
@@ -134,8 +161,13 @@ export default function App() {
       <main id="main">
         <section id="home" className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
+            <span className="hero-grid-lines" aria-hidden="true" />
             <p className="eyebrow">Architecture &amp; Interiors — {gym.location}</p>
-            <h1 id="hero-title">{firstLine}{restLines.map((line) => <span key={line}><br />{line}</span>)}</h1>
+            <h1 id="hero-title" aria-label={sloganLines.join(' ')}>
+              {sloganLines.map((line, index) => (
+                <span className="line" key={index} aria-hidden="true"><span style={{ '--i': index }}>{line}</span></span>
+              ))}
+            </h1>
             <p className="hero-description">{gym.description}</p>
             <div className="hero-actions">
               <button ref={heroJoin} type="button" className="button button-dark" onClick={start}>Start a project <ArrowRight size={16} aria-hidden="true" /></button>
@@ -153,7 +185,7 @@ export default function App() {
             <SectionLabel number={++sectionNumber}>Studio</SectionLabel>
             <div>
               <h2 id="studio-title" className="sr-only">The studio</h2>
-              <p className="studio-statement">{gym.introduction}</p>
+              <p className="studio-statement" data-reveal>{gym.introduction}</p>
               <p className="studio-place"><MapPin size={16} aria-hidden="true" /> Studio in {gym.address}. Working across Lebanon.</p>
             </div>
           </div>
@@ -168,7 +200,7 @@ export default function App() {
               </div>
               <ol className="service-grid">
                 {facilities.map((service, index) => (
-                  <li className="service" key={service.id}>
+                  <li className="service" key={service.id} data-reveal style={{ '--i': index }}>
                     <div className="service-photo"><Photo image={service} /></div>
                     <span className="service-number" aria-hidden="true">{pad(index + 1)}</span>
                     <h3>{service.title}</h3>
@@ -200,9 +232,9 @@ export default function App() {
               </div>
               <ul className="project-grid">
                 {visibleProjects.map((project, index) => (
-                  <li key={project.id} className={'project project-' + (index % 4)}>
+                  <li key={project.id} className={'project project-' + (index % 4)} data-reveal style={{ '--i': index % 2 }}>
                     <button type="button" className="project-button" aria-haspopup="dialog" onClick={() => setOpenProject(index)}>
-                      <span className="project-photo"><Photo image={project} /></span>
+                      <span className="project-photo" onPointerMove={followPointer}><Photo image={project} /><span className="project-chip" aria-hidden="true">View</span></span>
                       {project.title && (
                         <span className="project-caption">
                           <span className="project-title">{project.title}</span>
@@ -225,10 +257,10 @@ export default function App() {
                 <SectionLabel number={++sectionNumber}>{approach.title}</SectionLabel>
                 <h2 id="approach-title">{approach.statement}</h2>
               </div>
-              {approach.file && <div className="approach-photo"><Photo image={approach} /></div>}
-              <ol className="approach-steps">
+              {approach.file && <div className="approach-photo" data-reveal><Photo image={approach} /></div>}
+              <ol className="approach-steps" data-reveal>
                 {approach.steps.map((step, index) => (
-                  <li key={step.id}>
+                  <li key={step.id} style={{ '--i': index }}>
                     <span aria-hidden="true">{pad(index + 1)}</span>
                     <h3>{step.title}</h3>
                     <p>{step.description}</p>
@@ -259,7 +291,7 @@ export default function App() {
               <h2 id="contact-title">Start a conversation.</h2>
             </div>
             <div className="contact-grid">
-              <div className="contact-visit">
+              <div className="contact-visit" data-reveal>
                 <h3>Visit the studio</h3>
                 <p className="contact-line"><MapPin size={16} aria-hidden="true" /> {gym.address}</p>
                 <p className="contact-note">Studio visits are by appointment.</p>
@@ -279,7 +311,7 @@ export default function App() {
                   </a>
                 )}
               </div>
-              <div className="contact-start">
+              <div className="contact-start" data-reveal style={{ '--i': 1 }}>
                 <h3>Tell us about your project</h3>
                 <p>A new home, an apartment interior, a restaurant or a renovation: share the location, the size and your timing, and we will suggest the next step.</p>
                 <button className="button button-light" type="button" onClick={start}>Start a project <ArrowRight size={16} aria-hidden="true" /></button>

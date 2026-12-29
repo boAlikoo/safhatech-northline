@@ -11,6 +11,20 @@ export default function SiteHeader({ gym, links, status, onJoin }) {
     if (expanded) navigation.current?.querySelector('a')?.focus();
   }, [expanded]);
 
+  // Hide the header while scrolling down the page and bring it back when scrolling up.
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 6) return;
+      setHidden(y > lastY && y > 240);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)');
     function closeDesktop(event) {
@@ -28,7 +42,7 @@ export default function SiteHeader({ gym, links, status, onJoin }) {
   }
 
   return (
-    <header className="site-header" onKeyDown={onKeyDown}>
+    <header className={'site-header' + (hidden && !expanded ? ' is-hidden' : '')} onKeyDown={onKeyDown}>
       <div className="shell header-inner">
         <a href="#home" className="wordmark" onClick={() => setExpanded(false)}>
           {gym.logo ? <img src={gym.logo} alt={gym.name} /> : gym.name}
