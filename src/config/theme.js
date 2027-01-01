@@ -14,4 +14,7 @@ export const theme = {
   green: '#A7B190', // open-now dot
   display: '"Instrument Serif", "Times New Roman", serif',
   body: '"Manrope", system-ui, sans-serif',
+  // Arabic fonts, used when the page is in Arabic.
+  'display-ar': '"Noto Naskh Arabic", "Instrument Serif", serif',
+  'body-ar': '"IBM Plex Sans Arabic", "Manrope", system-ui, sans-serif',
 };

@@ -16,6 +16,22 @@ Copy this `Source-Code/` folder for each client. Paths below are relative to it.
 
 The layout lives in `src/App.jsx`, `src/components/` and `src/index.css`. Routine changes only need the files in the table.
 
+## Languages (English and Arabic)
+
+The site is bilingual, with a right-to-left Arabic layout. Every visible text value is an object with both languages:
+
+```js
+title: { en: 'Example title', ar: 'عنوان المثال' },
+```
+
+**The examples below show only the English text to keep them short.** Wherever an example shows `'…'` for a text field (names, titles, descriptions, labels, alt text, inquiry messages), write `{ en: '…', ar: '…' }`. IDs, file names, prices, dates, times and colours stay plain values. The tests fail if either language is missing.
+
+- `languages: { default: 'en', switcher: true }` in `src/config/gym.js` sets the first-visit language and shows or hides the EN / AR button.
+- The visitor's choice is saved in the browser under `safhatech:northline:preferences`.
+- Interface text (menu, buttons, headings, labels) is in `src/locales/en.json` and `src/locales/ar.json`. Both files must have the same keys. Keep placeholders such as `{name}` in both.
+- Arabic uses Noto Naskh Arabic (headings) and IBM Plex Sans Arabic (body), set as `display-ar` and `body-ar` in `src/config/theme.js`. Letter spacing is turned off in Arabic because it breaks joined letters.
+- Dates and times use Latin digits in both languages. Arabic prices display as `$45`.
+
 ## 1. Identity and hero
 
 ```js
@@ -53,7 +69,7 @@ Colours live in `src/config/theme.js`. The key names come from the master, and `
 | `green` | | Open-now dot and numbers on dark |
 
 - Keep `red` light enough for decoration only. Body text uses `carbon` or `ink-muted` for contrast.
-- Fonts are Instrument Serif (headings) and Manrope (body). If you change `display` or `body`, update the Google Fonts link in `index.html` to match.
+- Fonts are Instrument Serif (headings) and Manrope (body). Arabic uses Noto Naskh Arabic (headings) and IBM Plex Sans Arabic (body) (`display-ar`, `body-ar`). If you change `display` or `body`, update the Google Fonts link in `index.html` to match.
 
 ## 3. Services
 

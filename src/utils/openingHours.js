@@ -6,13 +6,20 @@ export function toMinutes(time) {
   return hours * 60 + minutes;
 }
 
-export function formatTime(time) {
-  const [hours, minutes] = time.split(':').map(Number);
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours % 24 < 12 ? 'AM' : 'PM'}`;
+// Day names for display. Index 0 is Sunday (7 January 2024 was a Sunday).
+export function dayName(day, locale = 'en-US', style = 'long') {
+  return new Intl.DateTimeFormat(locale, { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 7 + day)));
 }
 
-export function formatRange(start, end) {
-  return `${formatTime(start)} – ${formatTime(end)}`;
+export function formatTime(time, locale = 'en-US') {
+  const [hours, minutes] = time.split(':').map(Number);
+  if (locale.startsWith('en')) return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours % 24 < 12 ? 'AM' : 'PM'}`;
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+    .format(new Date(((hours * 60 + minutes) % 1440) * 60000));
+}
+
+export function formatRange(start, end, locale = 'en-US') {
+  return `${formatTime(start, locale)} – ${formatTime(end, locale)}`;
 }
 
 function interval(start, end, anchor = 0) {
@@ -59,16 +66,19 @@ export function getGymStatus(schedule, timeZone, date = new Date()) {
   return { today, isOpen: false };
 }
 
-export function weeklyHours(schedule) {
+// Groups days with the same hours, e.g. "Monday to Saturday: 8:00 AM – 10:00 PM".
+// `words` holds the translated "Closed" and "{from} to {to}" texts.
+export function weeklyHours(schedule, locale = 'en-US', words = { closed: 'Closed', range: '{from} to {to}' }) {
   const groups = [];
   for (const day of weekOrder) {
     const hours = schedule[day];
-    const text = hours ? formatRange(hours.opens, hours.closes) : 'Closed';
+    const text = hours ? formatRange(hours.opens, hours.closes, locale) : words.closed;
     const previous = groups.at(-1);
     if (previous?.text === text) previous.last = day;
     else groups.push({ first: day, last: day, text });
   }
   return groups.map(({ first, last, text }) => ({
-    id: first, label: first === last ? dayNames[first] : `${dayNames[first]} to ${dayNames[last]}`, text,
+    id: first, text,
+    label: first === last ? dayName(first, locale) : words.range.replace('{from}', dayName(first, locale)).replace('{to}', dayName(last, locale)),
   }));
 }

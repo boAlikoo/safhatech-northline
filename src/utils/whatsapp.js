@@ -1,3 +1,5 @@
+import { pick } from './i18n.js';
+
 export function getWhatsAppUrl(gym, message = '') {
   if (gym.demo) return null;
   const number = (gym.contacts.whatsapp ?? '').replace(/[\s()+-]/g, '');
@@ -7,9 +9,10 @@ export function getWhatsAppUrl(gym, message = '') {
   return url.href;
 }
 
-export function getInquiry(gym, offer) {
+// The WhatsApp message in the visitor's language. `offerWord` is the translated "Offer" label.
+export function getInquiry(gym, offer, lang = 'en', offerWord = 'Offer') {
   const message = offer
-    ? `Offer: ${offer.title}\n${offer.inquiry || gym.inquiry}`
-    : gym.inquiry;
+    ? `${offerWord}: ${pick(offer.title, lang)}\n${pick(offer.inquiry, lang) || pick(gym.inquiry, lang)}`
+    : pick(gym.inquiry, lang);
   return { message, url: getWhatsAppUrl(gym, message) };
 }

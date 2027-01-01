@@ -9,6 +9,10 @@ It is built on the Safhatech Business Website master (`Products/Gym-Landing-Page
 
 Gallery entries without the new fields still display as plain photos, so content written for the master still works.
 
+## Language
+
+The page is in English and Arabic, like the Business Website master. Arabic uses a right-to-left layout and its own fonts, and the EN / AR button switches language. See the Languages section of the Customization Guide.
+
 ## Run locally
 
 From this directory, with Node.js 22 LTS or newer:

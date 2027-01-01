@@ -10,6 +10,17 @@ import { gallery } from '../src/data/gallery.js';
 import { formatRange, getGymStatus, sessionInterval, toMinutes, weeklyHours } from '../src/utils/openingHours.js';
 import { getActiveOffers } from '../src/utils/offers.js';
 import { getInquiry, getWhatsAppUrl } from '../src/utils/whatsapp.js';
+import { readFileSync } from 'node:fs';
+
+const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+const ar = JSON.parse(readFileSync(new URL('../src/locales/ar.json', import.meta.url), 'utf8'));
+
+// Every visible text value needs both an English and an Arabic version.
+function bilingual(value, where) {
+  assert.ok(value && typeof value === 'object', where + ' must be an { en, ar } object');
+  assert.ok(value.en?.trim(), where + ' (English)');
+  assert.ok(value.ar?.trim(), where + ' (Arabic)');
+}
 
 const alternate = {
   id: 'harbor-training', name: 'Harbor Training', timezone: 'Asia/Dubai', demo: false,
@@ -102,14 +113,16 @@ function unique(items) {
 }
 
 function verifyPhoto(photo) {
-  assert.ok(photo.alt?.trim(), photo.file);
+  bilingual(photo.alt, photo.file + ' alt');
   assert.match(photo.file, /^[\w-]+\.(webp|jpg|jpeg|png|avif)$/i);
   assert.ok(existsSync(new URL('../src/assets/images/' + photo.file, import.meta.url)), 'Missing photo: ' + photo.file);
 }
 
 test('configured gym and collections have valid IDs, local photos, and offer details', () => {
   assert.match(gym.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-  for (const field of ['name', 'slogan', 'description', 'location', 'address', 'inquiry']) assert.ok(gym[field].trim(), field);
+  for (const field of ['name', 'slogan', 'description', 'location', 'address', 'inquiry']) bilingual(gym[field], field);
+  assert.ok(['en', 'ar'].includes(gym.languages.default));
+  assert.equal(typeof gym.languages.switcher, 'boolean');
   assert.doesNotThrow(() => new Intl.DateTimeFormat('en-US', { timeZone: gym.timezone }));
   assert.equal(typeof gym.demo, 'boolean');
   if (!gym.demo && gym.contacts.whatsapp) assert.ok(getWhatsAppUrl(gym));
@@ -119,7 +132,7 @@ test('configured gym and collections have valid IDs, local photos, and offer det
     unique(collection);
     for (const entry of collection) verifyPhoto(entry);
   }
-  for (const entry of [...facilities, ...offers]) assert.ok(entry.title.trim() && entry.description.trim(), entry.id);
+  for (const entry of [...facilities, ...offers]) { bilingual(entry.title, entry.id + ' title'); bilingual(entry.description, entry.id + ' description'); }
   for (const offer of offers) {
     assert.equal(typeof offer.active, 'boolean');
     for (const price of [offer.price, offer.originalPrice]) if (price != null) assert.ok(Number.isFinite(price) && price >= 0);
@@ -143,7 +156,7 @@ test('configured sessions are distinct, non-overlapping, and within gym hours', 
     const sessions = hours.sessions ?? [];
     unique(sessions);
     const ranges = sessions.map((session) => {
-      assert.ok(session.name.trim());
+      bilingual(session.name, session.id + ' name');
       assert.match(session.start, clock);
       assert.match(session.end, /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/);
       const { from, until } = sessionInterval(session, hours);
@@ -154,4 +167,21 @@ test('configured sessions are distinct, non-overlapping, and within gym hours', 
       assert.ok(ranges[index].from >= ranges[index - 1].until, 'Overlapping sessions');
     }
   }
+});
+
+test('interface text exists in English and Arabic with the same keys', () => {
+  assert.deepEqual(Object.keys(ar).sort(), Object.keys(en).sort());
+  // Values are text, or lists of words (for example a rotating headline) with the same length in both languages.
+  const filled = (value) => (Array.isArray(value) ? value.length > 0 && value.every(filled) : typeof value === 'string' && value.trim() !== '');
+  for (const [key, value] of Object.entries({ ...en, ...ar })) assert.ok(filled(value), key);
+  for (const key of Object.keys(en)) if (Array.isArray(en[key])) assert.equal(en[key].length, ar[key]?.length, key);
+});
+
+test('Arabic inquiries and hours use the Arabic text', () => {
+  const offer = { title: { en: 'Offer A', ar: 'العرض أ' }, inquiry: { en: 'Is it available?', ar: 'هل هو متاح؟' } };
+  assert.equal(getInquiry({ ...alternate, inquiry: { en: 'Hi', ar: 'مرحباً' } }, offer, 'ar', 'العرض').message, 'العرض: العرض أ\nهل هو متاح؟');
+  assert.equal(getInquiry({ ...alternate, inquiry: { en: 'Hi', ar: 'مرحباً' } }, undefined, 'ar').message, 'مرحباً');
+  const groups = weeklyHours(alternateSchedule, 'ar-LB', { closed: 'مغلق', range: 'من {from} إلى {to}' });
+  assert.equal(groups[2].text, 'مغلق');
+  assert.match(groups[2].label, /^من .+ إلى .+$/);
 });

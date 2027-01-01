@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Languages, Menu, X } from 'lucide-react';
 import { Status } from './TrainingSchedule.jsx';
+import { pick } from '../utils/i18n.js';
 
-export default function SiteHeader({ gym, links, status, onJoin }) {
+export default function SiteHeader({ gym, links, status, lang, t, locale, onJoin, onSwitchLanguage }) {
+  const name = pick(gym.name, lang);
   const [expanded, setExpanded] = useState(false);
   const toggle = useRef(null);
   const navigation = useRef(null);
@@ -45,16 +47,19 @@ export default function SiteHeader({ gym, links, status, onJoin }) {
     <header className={'site-header' + (hidden && !expanded ? ' is-hidden' : '')} onKeyDown={onKeyDown}>
       <div className="shell header-inner">
         <a href="#home" className="wordmark" onClick={() => setExpanded(false)}>
-          {gym.logo ? <img src={gym.logo} alt={gym.name} /> : gym.name}
+          {gym.logo ? <img src={gym.logo} alt={name} /> : name}
         </a>
-        <nav ref={navigation} id="site-navigation" className={'site-nav' + (expanded ? ' is-expanded' : '')} aria-label="Main navigation">
+        <nav ref={navigation} id="site-navigation" className={'site-nav' + (expanded ? ' is-expanded' : '')} aria-label={t.mainNav}>
           {links.map(({ id, label }) => <a href={'#' + id} key={id} onClick={() => setExpanded(false)}>{label}</a>)}
         </nav>
         <div className="header-actions">
-          <span className="header-status"><Status status={status} compact /></span>
-          <button className="button button-dark header-join" type="button" onClick={() => { setExpanded(false); onJoin(); }}>Start a project</button>
+          <span className="header-status"><Status {...{ status, t, locale }} compact /></span>
+          <button className="button button-dark header-join" type="button" onClick={() => { setExpanded(false); onJoin(); }}>{t.start}</button>
+          {onSwitchLanguage && <button className="language-toggle" type="button" lang={lang === 'ar' ? 'en' : 'ar'}
+            aria-label={t.switchLanguageLabel} onClick={onSwitchLanguage}>
+            <Languages size={16} aria-hidden="true" />{t.switchLanguage}</button>}
           <button className="menu-toggle" type="button" ref={toggle} aria-expanded={expanded} aria-controls="site-navigation"
-            aria-label={expanded ? 'Close navigation' : 'Open navigation'} onClick={() => setExpanded(!expanded)}>
+            aria-label={expanded ? t.closeMenu : t.openMenu} onClick={() => setExpanded(!expanded)}>
             {expanded ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
           </button>
         </div>

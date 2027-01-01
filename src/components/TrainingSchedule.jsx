@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { dayNames, formatRange, formatTime, weekOrder, weeklyHours } from '../utils/openingHours.js';
+import { dayName, formatRange, formatTime, weekOrder, weeklyHours } from '../utils/openingHours.js';
+import { fill, pick } from '../utils/i18n.js';
 
-export function Status({ status, compact = false }) {
+export function Status({ status, t, locale, compact = false }) {
   return (
     <span className="opening-status">
       <span className={status.isOpen ? 'status-dot is-open' : 'status-dot'} aria-hidden="true" />
-      {status.isOpen ? (compact ? 'Open now' : 'Open until ' + formatTime(status.closes)) : 'Closed now'}
+      {status.isOpen ? (compact ? t.openNow : fill(t.openUntil, { time: formatTime(status.closes, locale) })) : t.closedNow}
     </span>
   );
 }
 
-export default function TrainingSchedule({ schedule, status, timezone }) {
+export default function TrainingSchedule({ schedule, status, timezone, lang, locale, t }) {
+  const range = (start, end) => formatRange(start, end, locale);
   const [selectedDay, setSelectedDay] = useState(null);
   const day = selectedDay ?? status.today;
   const hours = schedule[day];
@@ -21,49 +23,49 @@ export default function TrainingSchedule({ schedule, status, timezone }) {
       <div className="shell">
         <div className="section-heading">
           <div>
-            <h2 id="schedule-title">Weekly schedule</h2>
-            <p className="subdued">Opening hours in local time ({timezone}).</p>
+            <h2 id="schedule-title">{t.scheduleTitle}</h2>
+            <p className="subdued">{fill(t.scheduleNote, { timezone })}</p>
           </div>
-          <Status status={status} compact />
+          <Status {...{ status, t, locale }} compact />
         </div>
         <dl className="weekly-hours">
-          {weeklyHours(schedule).map((group) => (
+          {weeklyHours(schedule, locale, { closed: t.closed, range: t.dayRange }).map((group) => (
             <div key={group.id}><dt>{group.label}</dt><dd>{group.text}</dd></div>
           ))}
         </dl>
-        <div className="day-picker" role="group" aria-label="Choose a schedule day">
+        <div className="day-picker" role="group" aria-label={t.chooseDay}>
           {weekOrder.map((index) => (
             <button key={index} type="button" aria-pressed={day === index}
-              aria-label={dayNames[index] + (index === status.today ? ', today' : '')}
+              aria-label={dayName(index, locale) + (index === status.today ? t.todaySuffix : '')}
               onClick={() => setSelectedDay(index)}>
-              {dayNames[index].slice(0, 3)}
+              {dayName(index, locale, 'short')}
               {index === status.today && <span className="today-dot" aria-hidden="true" />}
             </button>
           ))}
         </div>
         <div className="day-heading">
-          <h3>{dayNames[day]}</h3>
-          {day === status.today && <span className="today-label">Today</span>}
-          {hours && <span className="day-hours">{formatRange(hours.opens, hours.closes)}</span>}
+          <h3>{dayName(day, locale)}</h3>
+          {day === status.today && <span className="today-label">{t.today}</span>}
+          {hours && <span className="day-hours">{range(hours.opens, hours.closes)}</span>}
         </div>
         {carryover && (
           <div className="session-row is-active">
-            <span className="session-time">{formatRange(carryover.start, carryover.end)}</span>
-            <div><h4>{carryover.name} <span className="live-label">In progress</span></h4><p>Continues from {dayNames[status.day]}.</p></div>
+            <span className="session-time">{range(carryover.start, carryover.end)}</span>
+            <div><h4>{pick(carryover.name, lang)} <span className="live-label">{t.inProgress}</span></h4><p>{fill(t.continuesFrom, { day: dayName(status.day, locale) })}</p></div>
           </div>
         )}
         {!hours ? (
-          <div className="session-row"><span className="session-time">Closed</span><div><h4>Closed</h4></div></div>
+          <div className="session-row"><span className="session-time">{t.closed}</span><div><h4>{t.facilityClosed}</h4></div></div>
         ) : !hours.sessions?.length ? (
-          <div className="session-row"><span className="session-time">{formatRange(hours.opens, hours.closes)}</span><div><h4>Open</h4></div></div>
+          <div className="session-row"><span className="session-time">{range(hours.opens, hours.closes)}</span><div><h4>{t.openTraining}</h4></div></div>
         ) : hours.sessions.map((session) => {
           const active = status.day === day && status.session?.id === session.id;
           return (
             <div key={session.id} className={'session-row' + (active ? ' is-active' : '')}>
-              <span className="session-time">{formatRange(session.start, session.end)}</span>
+              <span className="session-time">{range(session.start, session.end)}</span>
               <div>
-                <h4>{session.name} {active && <span className="live-label">In progress</span>}</h4>
-                {session.description && <p>{session.description}</p>}
+                <h4>{pick(session.name, lang)} {active && <span className="live-label">{t.inProgress}</span>}</h4>
+                {pick(session.description, lang) && <p>{pick(session.description, lang)}</p>}
               </div>
             </div>
           );
